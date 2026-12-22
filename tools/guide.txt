@@ -1,0 +1,88 @@
+【ChatGPTへ：企業図鑑 v3 のデータの書き方】
+編集するのは下の catalog-data（JSON）の中だけ。画面のコードは触らない。v1・v2のデータはそのまま動く。v3で増えた項目はすべて任意。
+
+■ 会社を足す
+  companies に1社分を足す。順番は自動で証券コード順。架空の企業や数値は入れない。
+  同じ名前のキーが、どの会社でも同じ場所に表示される。無い項目は空けておけばよい（段の名前は薄く残る）。
+
+  足し方は2通り。どちらでも、混ぜてもよい。
+   A) catalog-data の companies に足す
+   B) catalog-data の </script> の直後に、1社1ブロックで貼る（会社が増えたら推奨。1社の書き間違いで全体が止まらない）
+      <script type="application/json" class="company-data">{"code":"2264","name":"…", … }</script>
+
+■ この会社の顔（冒頭。写真・ひとこと・意外な事実）※v3で追加
+  overview.catch … 冒頭の大きなひとこと。省くと overview.headline を出す
+  overview.highlights … 会社の個性を表す事実を3つまで（4つ目までは出る）。財務の数字より、その会社らしさ・意外さを優先する
+     [{"value":"51.9%","text":"家庭用バターの国内販売金額シェア","see":"share","source_ids":["s01"],"image":"butter（任意）","kind":"（任意）"}]
+     value は大きく出る。10文字以内の数字か言葉。see は押したときの行き先
+     省くと traits の数字入りの太字から自動で作る
+  overview.product_refs … 1番目の写真が大きく、2・3番目がその横、4番目以降が下に並ぶ。いちばん見栄えのする商品を先頭に
+
+■ 会社どうしのつながり（最上位の links。companies と同じ階層）※v3で追加
+  "links":[{"id":"raw-milk","type":"同じ原材料","title":"生乳を使う会社","common":"何が共通かを1〜2文で",
+    "members":[{"code":"2270","at":"butter_split","note":"この会社の場合（30字ほど）","image":"butter","value":3,"unit":"円","source_ids":["s01"]},
+               {"code":"2264","at":"business","note":"…"}]}]
+  1回書けば、members の全社のページに出る。相手の会社が収録されるまでは画面に出ないので、先に書いておいてよい。
+  type … 札の種類。「同じ原材料」「同じ商品」「同じ稼ぎ方」「同じ課題」「似た設備投資」「取引先」「関連会社」から選び、言葉をそろえる
+  at   … その会社のページで札を出す場所。表のキー、図のキー、小見出しの id、段の名前（business など）。すぐ後ろに出る。省くと事業の段の末尾
+         本文の好きな位置に出したいときは {"type":"related","ref":"raw-milk"} を blocks に入れる
+  value, unit … 同じ物差しで比べられる数字があれば（任意）。基準の時期を common に書く
+  image … その会社の images のキー（省くと代表商品の1番目）。source_ids はその会社の sources のキー
+  取引先は note に「売る側」「買う側」を書く。推測でつながりを作らない
+
+■ ページの並び（全社固定）と section の名前
+  概要 → 事業 business → 業績 results → 配当 dividend → 株価 price → 比較 peers → 注目点 outlook
+  article.chapters[].blocks[] の heading に "section":"business" のように書くと、次の heading までがその段に入る。
+  省くと中の表などから推定する。表は tables.○.section で段を指定できる（本文で呼ばれない表も、その段の末尾に必ず出る）。
+
+■ 本文の途中に入れられるもの（blocks の type。好きな位置に、好きな数だけ）
+  {"type":"heading","text":"小見出し","section":"business","id":"butter"}   … id は任意。see や at の行き先になる
+  {"type":"paragraph","text":"本文","source_ids":["s01"],"strong":["太字にする語句"],"lead":true,"kind":"試算"}
+     strong … 本文と一字一句同じ語句を書くと、太字と色線が付く。1段落に1か所が目安。本文に **太字** と書いてもよい
+     lead   … 段落全体を大きく見せる。1つの小見出しに1回まで
+     kind   … "筆者の見方" "試算" "会社予想" のどれか
+  {"type":"note","text":"補足"}
+  {"type":"table","ref":"annual"}          … 表とグラフ（tables のキー）
+  {"type":"image","ref":"factory","caption":"この場面での説明"}   … 写真1枚（images のキー）
+  {"type":"gallery","refs":["a","b","c"],"caption":"…"}          … 小さい写真を並べる
+  {"type":"diagram","ref":"butter_split"}  … 仕組みの図（diagrams のキー）
+
+■ images（写真）
+  "factory":{"name":"名前","image_url":"https://…","page_url":"出典ページ","caption":"説明",
+             "thumb_url":"軽い縮小版（任意）","fallback_urls":["予備のURL（任意）"],"fit":"cover（枠いっぱいに切り抜く。任意）"}
+  【重要】image_url には data:image/webp;base64,… の埋め込みを使う。外部URLはスマホや通信なしでは出ないことがある。
+  埋め込み済みの画像を外部URLに戻さない。1枚は横800px以下、40〜60KBが目安（大きく見せる product_refs の1番目だけ100KBまで）。
+  image_url が null の間は「名前＋出典リンク」の1行になる。後から image_url だけ書けば写真に替わる。
+  会社が増えたときの置き方（任意・10社を超えたら推奨）：image_url を "embed:2270-butter" と書き、写真本体は
+      ファイル末尾の <!ーーIMAGESーー> の行のすぐ下（</body> の前）に、1枚1ブロックで置く
+      <script type="text/plain" id="img-2270-butter">data:image/webp;base64,…</script>
+      文章が先に表示され、写真が後から届く。名前は「証券コード-キー」（半角英数と - _ . だけ）。JSONに直接 data: を書く従来の形も使える。
+  同じ画像を2つのキーに重複して入れない（1つを ref で何度呼んでもよい）。
+
+■ diagrams（図。数字と文字を書くだけで描かれる。どれも title, note, kinds, source_ids を付けられる）
+  split  1つの原料から複数できる … {"type":"split","title":"","from":{"label":"生乳"},"unit":"トン","to":[{"label":"","value":100,"prefix":"約","text":""}]}（四角の面積＝量）
+  steps  工程・順番 … {"type":"steps","items":[{"label":"","text":"","image":"imagesのキー（任意）"}]}
+  share  割合の棒 … {"type":"share","unit":"%","max":100,"items":[{"label":"","value":51.9}]}
+  dots   100個のマス … {"type":"dots","unit":"円","items":[{"label":"","value":3,"prefix":"約"}]}（「100円売って何円残るか」など。3つまで）
+  stack  全体に対する内訳 … {"type":"stack","unit":"億円","items":[{"label":"","value":80.37},{"label":"","value":99.63,"todo":true}]}（todo＝これからの分は斜線）
+  bridge 増減の内訳 … {"type":"bridge","unit":"億円","items":[{"label":"","value":31},{"label":"","value":-21}],"total_label":"差し引き"}（合計は自動計算）
+
+■ tables（表とグラフ）
+  列名の末尾（ ）内を単位として読む。1列目が「年」「3月期」なら年ごとの図、最後の列が「合計（円）」なら積み上げ、
+  「安値」「高値」があれば値幅の図になる。"kinds":["実績","会社予想","試算"] で札、"chart":"none" でグラフなし。
+  全社共通のキー：segments 部門別／annual 連結業績／payout／cash 現金／dividends 配当の推移／prices 株価の推移／peers 他社比較／budget／targets／scenarios
+  annual の列名は「3月期」など、「区分」（実績／会社予想）、「売上高（億円）」「営業利益（億円）」「純利益（億円）」にそろえる（概要の数字と全社比較に使う）。
+  会社を切り替えたとき、この共通キーを頼りに同じ表へ移る。同じ内容の表には必ず同じキーを使う。
+
+■ 概要の欄
+  overview.product_refs … 代表商品。1番目が一覧の見本写真。6枚が目安
+  overview.themes … 会社どうしをつなぐ特徴。同じ意味なら必ず同じ文字列にする
+  overview.price_date … 株価の日付（省くと as_of）
+  profile … 基本情報 [{"label":"決算期","value":"3月","source_ids":[]}]。項目名と順番は全社でそろえる
+  traits  … {"strengths":[{"text":"","see":"表・図のキー、小見出しのid、段の名前のどれか","source_ids":[],"kind":""}],"weaknesses":[…]}
+  aliases … 表の中での短い呼び名 ["雪印"]。自社の行に色が付き、他社の表からはこの会社へのリンクになる
+  origin  … その会社だけの但し書き（省くと最上位の origin を表示）
+
+■ glossary（最上位）… 全社共通の用語集。term 用語、en 小さく添える英語、aliases 別表記、text 説明
+■ 読書位置について … 読者のしおりは段落の文章そのものを目印にしている。前後に文章や写真を足しても位置はずれない。
+■ 注意 … 文字列に &lt;/script&gt; にあたる閉じタグを入れない。参照切れなどは「一覧・検索」の一番下に赤枠で出る。JSONが壊れると壊れた位置を表示する。

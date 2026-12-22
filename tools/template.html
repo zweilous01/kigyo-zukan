@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<title>企業図鑑</title>
+<!--
+【ChatGPTへ：編集するのは下の catalog-data の中だけです】
+■ 会社を足す：companies に1社分を足すだけ。並びは自動で証券コード順。画面のコードは触らない。
+■ 写真を替える：images の各項目の image_url だけを書き替える（page_url と name は残す）。
+   image_url は https のURLか、data:image/... の埋め込みが使える。null や読込失敗のときは商品名と page_url を表示。
+■ 新しい会社も同じキー名を使う（画面の決まった位置に出すため）：
+   overview.product_refs … 1番目の写真が一覧の見本写真になる
+   overview.themes       … 会社どうしをつなぐ目印。同じ意味なら必ず同じ文字列にそろえる
+   tables.annual         … 列名は「3月期」など年の列、「区分」（実績／会社予想）、「売上高（億円）」「営業利益（億円）」「純利益（億円）」
+   tables.prices / tables.dividends … 株価の推移／配当の推移（概要のボタンがつながる）
+■ 任意の項目（無くても動く）：
+   表の kinds  … ["実績","会社予想","試算"] から該当するもの。見出し横の札になる
+   表の chart  … "none" でグラフを出さない。省くと列の形からグラフを自動で選ぶ
+   段落の kind … "筆者の見方" "試算" "会社予想" のどれか。段落の左上に札が付く
+   overview.price_date … 株価の日付。省くと as_of を使う
+■ 表の列名の決まり：末尾の（ ）内を単位として読む。1列目が「年」「3月期」なら年ごとの図、
+   最後の列が「合計（円）」なら積み上げ、「安値」「高値」があれば値幅の図になる。
+■ glossary（最上位）は全社共通の用語集。term＝画面の用語、en＝小さく添える英語、aliases＝別表記、text＝説明。
+■ JSONの文字列に </script> を入れない。JSONが壊れていると、画面に壊れた位置を表示します。
+-->
+<style>
+:root{
+  --ink:#12263f; --sub:#4a5a70; --line:#c8d0db; --page:#edf0f4; --plate:#fff; --link:#0a50ad;
+  --sector:#ffc72e; --bar:#234a7c; --opinion:#8a2f5c; --est:#4a5a70;
+  --font:"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;
+  --gut:16px; --navh:60px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-anchor:none}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.75 var(--font);line-break:strict;overflow-wrap:anywhere}
+h1,h2,h3,p,figure,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:rgba(18,38,63,.12)}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+[tabindex="-1"]:focus{outline:0}
+small{font-weight:400}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1040px;margin:0 auto;padding:0 var(--gut)}
+
+/* 表札 */
+.name{background:var(--sector)}
+.name .wrap{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:end;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:12px}
+.code{font-size:54px;font-weight:800;line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.name h1{font-size:23px;line-height:1.3;font-weight:800;margin-top:5px}
+.name .ind{font-size:13px;line-height:1.5}
+.logo{width:124px;height:62px;background:#fff;position:relative;display:grid;place-items:center;overflow:hidden;align-self:start}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8px;background:#fff}
+.logo a{font-size:12px;line-height:1.35;padding:4px 8px;text-align:center}
+
+/* 写真 */
+.photos{display:grid;grid-template-columns:repeat(2,1fr);gap:2px;background:var(--page);padding-top:2px}
+.photos>*{color:inherit;text-decoration:none;min-width:0;background:var(--plate);display:flex;flex-direction:column;padding:10px 10px 9px}
+.pic{position:relative;display:block;width:100%;height:138px}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;opacity:0}
+.pic.ok img{opacity:1}
+.miss{position:absolute;inset:0;display:grid;place-content:center;gap:4px;text-align:center;font-size:13px;line-height:1.5;color:var(--sub);border:1px dashed var(--line);padding:8px}
+.photos>a .miss span{color:var(--link);text-decoration:underline}
+.pic.ok .miss{visibility:hidden}
+.photos .cap{font-size:13px;line-height:1.45;font-weight:600;margin-top:8px}
+
+/* 数字の段 */
+.figs{background:var(--plate);margin-top:14px}
+.grp{padding:12px 0 14px;border-top:1px solid var(--line)}
+.grp:first-child{border-top:0}
+.gh{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.5;min-height:44px}
+.gh .more{margin-left:auto}
+.more{color:var(--link);font-size:14px;font-weight:600;min-height:44px;padding:0 2px;text-decoration:underline;text-underline-offset:4px;flex:none}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}
+.cell dt{font-size:14px;line-height:1.35;font-weight:600}
+.cell dd{font-size:23px;font-weight:800;line-height:1.25;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cell dd small{font-size:12px;letter-spacing:0;margin-left:2px}
+.spark{display:flex;align-items:flex-end;gap:2px;height:30px;margin-top:6px}
+.spark i{flex:1;background:var(--bar);min-height:1px}
+.en{display:block;font-size:11px;line-height:1.3;font-weight:400;color:var(--sub);letter-spacing:.01em}
+.term{text-decoration:underline dotted 1.5px;text-underline-offset:4px;text-decoration-color:var(--sub);display:inline;font-weight:inherit}
+.cell .term,th .term{padding:4px 0;margin:-4px 0}
+
+/* 区別の札 */
+.k{display:inline-block;font-size:12px;line-height:1;font-weight:700;padding:4px 6px;border:1.5px solid var(--bar);white-space:nowrap;background:var(--bar);color:#fff;vertical-align:2px}
+.k[data-k="会社予想"]{background:#fff;color:var(--bar)}
+.k[data-k="試算"]{background:#fff;color:var(--est);border:1.5px dashed var(--est)}
+.k[data-k="筆者の見方"]{background:#fff;color:var(--opinion);border-color:var(--opinion)}
+
+/* 問いかけ */
+.hook{background:var(--ink);color:#fff;margin-top:14px}
+.hook button{display:block;width:100%;padding:18px 0 20px}
+.hook .q{font-size:19px;line-height:1.6;font-weight:700;display:block}
+.hook .go{display:inline-block;margin-top:12px;background:var(--sector);color:var(--ink);font-weight:700;font-size:15px;padding:8px 14px}
+.themes{display:flex;flex-wrap:wrap;gap:8px;padding:14px 0 2px;align-items:center}
+.themes>span{font-size:13px;color:var(--sub);width:100%}
+.tag{border:1.5px solid var(--ink);background:#fff;font-weight:700;font-size:15px;line-height:1.3;padding:10px 13px;min-height:44px}
+.tag small{font-weight:400;font-size:12px;margin-left:5px}
+.tag[aria-pressed=true]{background:var(--ink);color:#fff}
+
+/* 目次 */
+.sec{margin-top:26px}
+.sec>h2{font-size:20px;line-height:1.45;font-weight:800;margin-bottom:8px}
+.lead{font-size:14px;line-height:1.7;color:var(--sub);margin-bottom:10px}
+.list{background:#fff;border-top:3px solid var(--ink)}
+.list li+li{border-top:1px solid var(--line)}
+.list button{display:flex;width:100%;align-items:center;gap:8px;padding:11px 12px;min-height:50px;font-weight:600;font-size:15px;line-height:1.5}
+.list .ks{margin-left:auto;display:flex;gap:4px;flex:none}
+.chap{margin-top:14px}
+.chap h3{font-size:14px;line-height:1.5;font-weight:700;color:var(--sub);margin-bottom:4px}
+.view{background:#fff;border-left:5px solid var(--opinion);padding:14px 14px 15px;margin-bottom:6px}
+.view p{margin-top:8px}
+.foot{font-size:13px;line-height:1.7;color:var(--sub);padding:22px 0 calc(var(--navh) + 40px + env(safe-area-inset-bottom))}
+
+/* 下の操作帯 */
+.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.nav>div{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;height:var(--navh)}
+.nav button{padding:0 14px;font-size:14px;line-height:1.35;font-weight:700;min-width:0}
+.nav button:last-child{text-align:right}
+.nav button small{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav .idx{background:var(--ink);color:#fff;padding:0 24px;text-align:center}
+.nav .idx small{color:#fff}
+.nav button:disabled{color:var(--sub);cursor:default;font-weight:400}
+
+/* 詳しく見る面 */
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(18,38,63,.55);display:flex;justify-content:center}
+.panel{background:#fff;width:100%;max-width:760px;display:flex;flex-direction:column;height:100%}
+.top{background:var(--sector);padding:calc(9px + env(safe-area-inset-top)) var(--gut) 9px;font-size:14px;line-height:1.4;font-weight:700;flex:none}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px var(--gut) 40px;position:relative}
+.scroll h2{font-size:22px;line-height:1.45;font-weight:800}
+.bar{flex:none;display:grid;grid-template-columns:auto 1fr 1fr;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bar button{min-height:var(--navh);padding:6px 12px;font-size:13px;line-height:1.35;font-weight:600;min-width:0}
+.bar .close{background:var(--ink);color:#fff;padding:0 22px;font-size:15px;font-weight:700}
+.bar .r{text-align:right}
+.bar small{display:block;color:var(--sub);font-size:12px}
+@media (prefers-reduced-motion:no-preference){
+  .sheet.in .panel{animation:up .2s ease-out}
+  @keyframes up{from{transform:translateY(28px)}}
+}
+
+/* 表とグラフ */
+.kinds{display:flex;gap:6px;margin:8px 0 0}
+.chart{margin:18px 0 6px}
+.chart h4{font-size:14px;line-height:1.5;margin:14px 0 2px}
+.chart h4 small{color:var(--sub)}
+.yr{display:flex;gap:6px}
+.yr.many{gap:2px}.yr.many>div{white-space:nowrap}
+.yr>div{flex:1;min-width:0;text-align:center;font-size:12px;line-height:1.4}
+.yr .area{position:relative;height:112px;margin-top:20px}
+.yr .area:after{content:"";position:absolute;left:-3px;right:-3px;bottom:var(--z);border-bottom:1px solid var(--ink)}
+.b{position:absolute;background:var(--bar)}
+.b.f{background:repeating-linear-gradient(135deg,var(--bar) 0 2px,#fff 2px 6px);border:1.5px solid var(--bar)}
+.b.s2{background:var(--sector);border:1.5px solid var(--bar)}
+.yr .b{left:8%;right:8%}
+.yr .v{position:absolute;left:-4px;right:-4px;font-size:11.5px;font-weight:600;white-space:nowrap;letter-spacing:-.03em}
+.yr .rng{left:42%;right:42%;background:#9db0c8}
+.yr .dot{position:absolute;left:50%;width:13px;height:13px;margin:0 0 -6px -6.5px;border-radius:50%;background:var(--bar)}
+.hz{display:grid;gap:9px 12px;align-items:center;font-size:13px;line-height:1.4;margin-top:6px}
+.hz .ch{font-weight:700;font-size:13px}
+.hz .t{display:block;position:relative;height:16px}
+.hz .t .b{top:0;bottom:0}
+.hz .val{display:block;font-weight:700;font-size:14px}
+.key{font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:8px}
+.key i{display:inline-block;width:14px;height:11px;position:relative;margin-right:5px;vertical-align:-1px}
+.key i .b{inset:0}
+.tw{overflow-x:auto;margin-top:16px;overscroll-behavior-x:contain}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:700;text-align:right;vertical-align:bottom;padding:6px 4px;border-bottom:2px solid var(--ink)}
+th .u{display:block;font-size:11px;font-weight:400;color:var(--sub)}
+td{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;padding-left:0;font-weight:600}
+th:last-child,td:last-child{padding-right:0}
+td.s,th.s{text-align:left}
+tr.fc td{background:repeating-linear-gradient(135deg,#edf0f4 0 2px,#fff 2px 7px)}
+.pad{visibility:hidden}
+.note{font-size:13px;line-height:1.7;color:var(--sub);margin-top:10px}
+.src{font-size:13px;line-height:1.6;margin-top:4px}
+.src summary{cursor:pointer;color:var(--sub);display:inline-block;padding:5px 0;min-height:32px;list-style:none;text-decoration:underline;text-underline-offset:3px}
+.src summary::-webkit-details-marker{display:none}
+.src li{padding:5px 0 5px 12px;border-left:2px solid var(--line)}
+.jump{margin-top:22px}
+.jump h3{font-size:14px;margin-bottom:6px}
+
+/* 読み物 */
+.art{max-width:40em;margin:0 auto}
+.art .ct{font-size:14px;color:var(--sub);font-weight:700}
+.art h3{font-size:21px;line-height:1.5;font-weight:800;margin:44px 0 12px;scroll-margin-top:12px}
+.art .ct+h3{margin-top:8px}
+.art>p,.art .para{margin:0 0 20px;line-height:1.95}
+.para.op{border-left:4px solid var(--opinion);padding-left:12px}
+.para.es{border-left:4px dashed var(--line);padding-left:12px}
+.para .src{line-height:1.6}
+.para .k{margin-bottom:4px}
+.emb{margin:8px 0 30px;padding:14px 0 16px;border-top:3px solid var(--ink);border-bottom:1px solid var(--line)}
+.emb>b{font-size:16px;margin-right:8px}
+.fig{margin:0 0 24px}
+.fig .pic,.big .pic{height:min(62vw,360px)}
+.fig figcaption,.big figcaption{font-size:14px;line-height:1.6;margin-top:8px}
+.big .pic{height:min(56vh,520px)}
+.big h2{margin-top:14px}
+
+/* 一覧 */
+.modes{display:flex;border:1.5px solid var(--ink);margin:0 0 14px}
+.modes button{flex:1;text-align:center;font-weight:700;min-height:44px;font-size:15px}
+.modes button[aria-pressed=true]{background:var(--ink);color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 calc(var(--gut)*-1) 10px;padding:0 var(--gut) 2px;scrollbar-width:none}
+.chips .tag{flex:none;white-space:nowrap}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px 12px;margin-top:14px}
+.gal button{display:block;width:100%;content-visibility:auto;contain-intrinsic-height:auto 230px;border-top:7px solid var(--sector)}
+.gal .c{display:block;font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.03em;margin-top:6px}
+.gal .n{display:block;font-weight:700;font-size:15px;line-height:1.4}
+.gal .pic{margin-top:8px}
+.gal .now{font-size:12px;color:var(--sub);display:block}
+.cmp th:first-child,.cmp td:first-child{position:sticky;left:0;background:#fff;min-width:122px;border-left:6px solid var(--sector);padding-left:8px;padding-right:8px}
+.cmp td:first-child button{color:var(--link);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.cmp table{width:max-content;min-width:100%}
+.cmp th,.cmp td{padding-left:9px;padding-right:9px}
+.cmp th button{font-weight:700;text-align:right;min-height:44px}
+.chk{margin-top:26px;border:2px solid #b3261e;padding:10px 12px;font-size:13px}
+.chk ul{list-style:disc;padding-left:18px}
+
+.pop{position:fixed;z-index:30;background:var(--ink);color:#fff;padding:12px 14px 13px;width:min(310px,calc(100vw - 24px));font-size:14px;line-height:1.7}
+.pop b{font-size:15px;display:block}
+.pop b small{margin-left:7px;font-size:12px}
+.fatal{margin:24px 16px;padding:16px;background:#fff;border:2px solid #b3261e}
+.fatal pre{white-space:pre-wrap;font-size:13px;background:var(--page);padding:10px}
+
+@media (max-width:345px){.cell dd{font-size:20px}.code{font-size:46px}.logo{width:104px}.cells{gap:0 8px}}
+@media (min-width:700px){
+  :root{--gut:24px}
+  .code{font-size:76px}.name h1{font-size:30px}.logo{width:200px;height:92px}
+  .photos{grid-template-columns:repeat(3,1fr)}
+  .photos .pic{height:200px}.photos .cap{font-size:14px;text-align:center}
+  .photos>*{padding:16px 14px 12px}
+  .cell dd{font-size:28px}.spark{height:40px}
+  .hook .q{font-size:23px}
+  .panel{box-shadow:0 0 0 1px var(--line)}
+  .gal{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .chaps{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-items:start}
+  .yr{gap:14px}.yr .v{font-size:13px}.hz{font-size:14px}
+  table{font-size:15px}
+  .scroll{padding:24px 32px 48px}
+}
+@media (min-width:900px){
+  .figs .wrap{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:0 32px}
+  .grp{border-top:0}
+}
+@media print{.nav{display:none}}
+</style>
+</head>
+<body>
+<main id="app" tabindex="-1"></main>
+<nav class="nav" id="nav" aria-label="会社の移動"></nav>
+<noscript><p class="fatal">この図鑑はJavaScriptを使って表示します。ファイルをChromeなどのブラウザで開いてください。</p></noscript>
+
+<script type="application/json" id="catalog-data">
+/*CATALOG*/
+</script>
+
+<script>
+(function(){
+"use strict";
+/* ───────── 部品：小道具 ───────── */
+var $=function(s,r){return (r||document).querySelector(s)};
+function el(tag,attr){ // el("p",{class:"x",on:fn},子…)。文字は必ずテキストとして入る
+  var e=document.createElement(tag),a=attr||{};
+  for(var k in a){ if(a[k]==null||a[k]===false)continue;
+    if(k==="on")e.addEventListener("click",a[k]); else if(k==="css")e.style.cssText=a[k];
+    else e.setAttribute(k,a[k]===true?"":a[k]); }
+  for(var i=2;i<arguments.length;i++)add(e,arguments[i]);
+  return e;
+}
+function add(e,c){ if(c==null||c===false)return; if(Array.isArray(c))c.forEach(function(x){add(e,x)}); else e.append(c.nodeType?c:String(c)); }
+var isN=function(v){return typeof v==="number"&&isFinite(v)};
+var fmt=function(v){return isN(v)?v.toLocaleString("ja-JP",{maximumFractionDigits:4}):v==null||v===""?"—":String(v)};
+function unit(col){var m=/^(.*?)（([^（）]*)）$/.exec(col);return m?{n:m[1],u:m[2]}:{n:col,u:""}}
+var isYear=function(col){return /(^年$|年度$|月期$|^決算期$)/.test(col)};
+var safeUrl=function(u,img){return typeof u==="string"&&(/^https?:\/\//i.test(u)||(img&&/^(data:image\/|embed:[\w.-]+$)/i.test(u)))?u:null};
+var period=function(p){var m=/^(\d{4})-(\d{1,2})$/.exec(p||"");return m?m[1]+"年"+ +m[2]+"月期":p||""};
+var jdate=function(d){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||"");return m?m[1]+"年"+ +m[2]+"月"+ +m[3]+"日":d||""};
+var kindTag=function(k){return el("span",{class:"k","data-k":k},k)};
+
+/* ───────── 部品：データ読み込み ───────── */
+var DB,LIST,GLOS,BROKEN=[];
+try{
+  DB=JSON.parse($("#catalog-data").textContent);
+  DB.companies=DB.companies||[]; DB.links=DB.links||[];
+  document.querySelectorAll("script.company-data").forEach(function(s,i){try{var d=JSON.parse(s.textContent),L=d.companies||[d];DB.companies=DB.companies.concat(L);DB.links=DB.links.concat(d.links||[])}catch(e){BROKEN.push("company-data の"+(i+1)+"番目が読めません："+e.message)}});
+  if(!Array.isArray(DB.companies)||!DB.companies.length)throw new Error("companies に会社がありません");
+}catch(e){
+  var t=$("#catalog-data").textContent,m=/position (\d+)/.exec(e.message),near="";
+  if(m)near=t.slice(Math.max(0,m[1]-80),+m[1]+40);
+  $("#app").append(el("div",{class:"fatal"},el("b",{},"会社データ（JSON）を読み込めませんでした"),el("p",{},"catalog-data の中の書き方を直して、開き直してください。"),el("pre",{},e.message+(near?"\n\n壊れている付近：\n"+near:""))));
+  return;
+}
+LIST=DB.companies.slice().sort(function(a,b){return String(a.code).localeCompare(String(b.code),"en",{numeric:true})});
+GLOS=DB.glossary||[];
+/* 業種 → 見出しの色。先頭一致。ない業種は灰青 */
+var SECTORS=[["水産","#8fd0d8"],["食料品","#ffc72e"],["建設","#e3b489"],["繊維","#f0afc4"],["パルプ","#d9c48f"],["化学","#a9d8a0"],["医薬品","#8fdcc0"],["石油","#d3bfa6"],["ゴム","#c9c2b4"],["ガラス","#a8dbe6"],["鉄鋼","#b7c0cc"],["非鉄","#d8b9a0"],["金属","#c2cad4"],["機械","#a9c4ea"],["電気機器","#8fc0f5"],["輸送用","#f5a98c"],["精密","#b8b6ee"],["その他製品","#e5c0ea"],["電気・ガス","#ffdb70"],["陸運","#b5dc7f"],["海運","#7fc4e8"],["空運","#a5d4fb"],["倉庫","#d0ccb0"],["情報","#b3b9fa"],["卸売","#ecc18c"],["小売","#ffb07c"],["銀行","#a3d1bd"],["証券","#bcd3a0"],["保険","#c0dcd8"],["その他金融","#c7d5b8"],["不動産","#dcbc9c"],["サービス","#f3b6d6"]];
+function sector(c){var s=c.industry||"";for(var i=0;i<SECTORS.length;i++)if(s.indexOf(SECTORS[i][0])===0)return SECTORS[i][1];return "#c3d0e0"}
+var indKey=function(c){return (c.industry||"その他").split(/[・／\/]/)[0]};
+
+/* 部品：データ点検（図鑑の一覧の最後に、問題があるときだけ表示） */
+function check(){
+  var out=[].concat(BROKEN),seen={};
+  LINKS.forEach(function(l){l.members.forEach(function(m){var c=BYC[m.code],w=function(s){out.push("つながり "+l.id+"（"+m.code+"）："+s)};if(m.at&&!spotOf(c,m.at))w("at「"+m.at+"」が見つからない");if(m.image&&!(c.images||{})[m.image])w("画像 "+m.image+" がない")})});
+  var ids={};(DB.links||[]).forEach(function(l){if(!l.id||ids[l.id])out.push("つながりの id がない、または重複："+(l.id||l.title));ids[l.id]=1;(l.members||[]).forEach(function(m){if(!/^[0-9A-Z]{4}$/.test(String(m.code)))out.push("つながり "+l.id+" の証券コード「"+m.code+"」が4桁でない")})});
+  LIST.forEach(function(c){
+    var w=function(s){out.push(c.code+" "+c.name+"："+s)},o=c.overview||{},T=c.tables||{},I=c.images||{},S=c.sources||{};
+    if(seen[c.code])w("証券コードが重複"); seen[c.code]=1;
+    var src=function(a,at){(a||[]).forEach(function(k){if(!S[k])w(at+" の出典 "+k+" が sources にない")})};
+    (o.product_refs||[]).concat(o.logo_ref||[]).forEach(function(r){if(!I[r])w("画像 "+r+" が images にない")});
+    if(o.hook_table&&!T[o.hook_table])w("hook_table の表がない"); src(o.source_ids,"overview");
+    for(var k in T){ (T[k].rows||[]).forEach(function(r,i){if(r.length!==T[k].columns.length)w("表 "+k+" の"+(i+1)+"行目の列数が違う")}); src(T[k].source_ids,"表 "+k); }
+    ((c.article||{}).chapters||[]).forEach(function(ch){(ch.blocks||[]).forEach(function(b){
+      if(b.type==="table"&&!T[b.ref])w("本文の表 "+b.ref+" がない"); if(b.type==="image"&&!I[b.ref])w("本文の画像 "+b.ref+" がない"); src(b.source_ids,"本文");})});
+  });
+  return out;
+}
+
+/* ───────── 部品：用語（その場で意味） ───────── */
+var WORDS=[];
+GLOS.forEach(function(g){[g.term].concat(g.aliases||[]).forEach(function(w){WORDS.push([w,g])})});
+WORDS.sort(function(a,b){return b[0].length-a[0].length});
+var WMAP={};WORDS.forEach(function(w){WMAP[w[0]]=w[1]});
+var WRE=WORDS.length?new RegExp(WORDS.map(function(w){return w[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|"),"g"):null;
+var popEl=null;
+function closePop(){if(popEl){popEl.remove();popEl=null}}
+function termBtn(word,g){
+  return el("button",{type:"button",class:"term","aria-label":word+"の意味",on:function(ev){
+    ev.stopPropagation(); var same=popEl&&popEl._by===this; closePop(); if(same)return;
+    var r=this.getBoundingClientRect();
+    popEl=el("div",{class:"pop",role:"status"},el("b",{},g.term,g.en&&el("small",{},g.en)),g.text); popEl._by=this;
+    document.body.append(popEl);
+    var p=popEl.getBoundingClientRect(),y=r.bottom+8; if(y+p.height>innerHeight-70)y=Math.max(8,r.top-p.height-8);
+    popEl.style.top=y+"px"; popEl.style.left=Math.min(Math.max(12,r.left-10),document.documentElement.clientWidth-p.width-12)+"px";
+  }},word);
+}
+document.addEventListener("click",closePop); document.addEventListener("scroll",closePop,true); addEventListener("resize",closePop);
+function rich(text,used){ // 本文中の用語に、最初の1回だけ点線
+  if(!WRE)return text; var out=[],i=0,m; WRE.lastIndex=0;
+  while((m=WRE.exec(text))){var g=WMAP[m[0]]; if(used[g.term])continue; used[g.term]=1; out.push(text.slice(i,m.index),termBtn(m[0],g)); i=m.index+m[0].length;}
+  out.push(text.slice(i)); return out;
+}
+function label(word){var g=WMAP[word];return g?[termBtn(word,g),g.en&&el("span",{class:"en"},g.en)]:word}
+
+/* ───────── 部品：写真 ───────── */
+function pic(im,opt){
+  opt=opt||{}; im=im||{}; var url=safeUrl(im.image_url,true),box=el("span",{class:"pic"});
+  var page=safeUrl(im.page_url);
+  box.append(el("span",{class:"miss"},el("b",{},im.name||"画像なし"),
+    opt.link&&page?el("a",{href:page,target:"_blank",rel:"noopener noreferrer"},"商品ページで写真を見る"):opt.hint&&el("span",{},"商品ページで見る")));
+  if(url){var i=el("img",{alt:im.name||"",decoding:"async",loading:opt.eager?null:"lazy",referrerpolicy:"no-referrer"});
+    i.onload=function(){box.classList.add("ok")}; i.onerror=function(){i.remove();if(opt.fail)opt.fail()}; i.src=url; box.append(i);}
+  else if(opt.fail)setTimeout(opt.fail,0);
+  return box;
+}
+function logo(c){
+  var im=(c.images||{})[(c.overview||{}).logo_ref]; if(!im)return null;
+  var url=safeUrl(im.image_url,true),page=safeUrl(im.page_url),d=el("div",{class:"logo"},page?el("a",{href:page,target:"_blank",rel:"noopener noreferrer"},im.name+" 公式サイト"):im.name);
+  if(url){var i=el("img",{alt:"",referrerpolicy:"no-referrer"});i.style.opacity=0;i.style.pointerEvents="none";i.onload=function(){i.style.opacity=1;i.alt=im.name+"のロゴ"};i.onerror=function(){i.remove()};i.src=url;d.append(i)}
+  return d;
+}
+
+/* ───────── 部品：出典 ───────── */
+function sources(c,ids,text){
+  ids=(ids||[]).filter(function(x,i,a){return a.indexOf(x)===i&&(c.sources||{})[x]}); if(!ids.length)return null;
+  return el("details",{class:"src"},el("summary",{},(text||"出典")+" "+ids.length+"件"),el("ul",{},ids.map(function(k){var s=c.sources[k],u=safeUrl(s.url);return el("li",{},u?el("a",{href:u,target:"_blank",rel:"noopener noreferrer"},s.label):s.label)})));
+}
+
+/* ───────── 部品：グラフ（列の形から自動で選ぶ） ───────── */
+function kindsOf(t){
+  if(t.kinds)return t.kinds; var k=[],j=t.columns.indexOf("区分"),s=t.title+t.note;
+  if(j>=0)t.rows.forEach(function(r){if(k.indexOf(r[j])<0)k.push(r[j])});
+  else{if(/実績/.test(s))k.push("実績");if(/予想/.test(s))k.push("会社予想");if(/試算|仮定|概算|逆算/.test(s))k.push("試算")}
+  return k;
+}
+function scale(vals){var hi=Math.max.apply(0,vals.concat(0)),lo=Math.min.apply(0,vals.concat(0)),s=hi-lo||1;return {p:function(v){return (v-lo)/s*100},z:-lo/s*100}}
+function chart(t){
+  if(t.chart==="none")return null;
+  var C=t.columns,R=t.rows,kj=C.indexOf("区分"),fc=function(r){return kj>=0&&/予想/.test(r[kj])};
+  var nums=C.map(function(_,i){return i}).filter(function(i){return i>0&&i!==kj&&R.some(function(r){return isN(r[i])})&&R.every(function(r){return r[i]==null||isN(r[i])})});
+  if(!nums.length||!R.length)return null;
+  var box=el("div",{class:"chart","aria-hidden":"true"}),names=C.map(function(c){return unit(c).n});
+  var col=function(i){return R.map(function(r){return r[i]}).filter(isN)};
+  var head=function(i){var u=unit(C[i]);return el("h4",{},u.n,u.u&&el("small",{},"（"+u.u+"）"))};
+  var lo=names.indexOf("安値"),hi=names.indexOf("高値"),cl=names.indexOf("終値"),key=el("div",{class:"key"});
+  var kv=function(cls,txt){key.append(el("span",{},el("i",{},el("span",{class:"b "+cls})),txt))};
+  if(isYear(C[0])){
+    var yr=function(draw,z){return el("div",{class:"yr"+(R.length>8?" many":""),css:"--z:"+z+"%"},R.map(function(r){return el("div",{},el("div",{class:"area"},draw(r)),R.length>8?"’"+String(r[0]).slice(-2):String(r[0]))}))};
+    if(lo>0&&hi>0){
+      var a=Math.min.apply(0,col(lo)),b=Math.max.apply(0,col(hi)),p=function(v){return 4+(v-a)/(b-a||1)*92};
+      box.append(yr(function(r){if(!isN(r[lo])||!isN(r[hi]))return "—";return [el("span",{class:"b rng",css:"bottom:"+p(r[lo])+"%;top:"+(100-p(r[hi]))+"%"}),cl>0&&isN(r[cl])&&el("span",{class:"dot",css:"bottom:"+p(r[cl])+"%"}),cl>0&&el("span",{class:"v",css:"bottom:calc("+p(r[hi])+"% + 7px)"},fmt(r[cl]))]},0));
+      key.append(el("span",{},"丸と数字＝終値"),el("span",{},"縦の帯＝安値から高値"),el("span",{},"縦軸は0から始まりません"));
+    }else if(/^合計/.test(names[C.length-1])&&nums.length>2){
+      var tot=C.length-1,parts=nums.filter(function(i){return i!==tot}),s=scale(col(tot)); box.append(head(tot));
+      box.append(yr(function(r){var y=0;return parts.map(function(i,n){var v=r[i]||0,e=v?el("span",{class:"b "+(fc(r)?"f":n?"s2":""),css:"bottom:"+s.p(y)+"%;height:"+(s.p(v)-s.z)+"%"}):null;y+=v;return e}).concat(el("span",{class:"v",css:"bottom:calc("+s.p(y)+"% + 2px)"},fmt(r[tot])))},s.z));
+      parts.forEach(function(i,n){kv(n?"s2":"",names[i])});
+    }else nums.forEach(function(i){var s=scale(col(i));box.append(head(i),yr(function(r){var v=r[i];if(!isN(v))return "—";
+      return [el("span",{class:"b"+(fc(r)?" f":""),css:"bottom:"+Math.min(s.p(v),s.z)+"%;height:"+Math.abs(s.p(v)-s.z)+"%"}),el("span",{class:"v",css:"bottom:calc("+Math.max(s.p(v),s.z)+"% + 2px)"},fmt(v))]},s.z))});
+    if(R.some(fc)&&lo<0){if(!key.childNodes.length)kv("","実績");kv("f","会社予想")}
+  }else{
+    var u0=unit(C[0]).u,shared=!!u0,all=shared?scale([].concat.apply([],nums.map(col))):null;
+    var hz=function(cols){var g=el("div",{class:"hz",css:"grid-template-columns:5.6em repeat("+cols.length+",1fr)"},el("span",{}),cols.map(function(i){var u=unit(C[i]);return el("span",{class:"ch"},u.n,(u.u||u0)&&el("small",{},"（"+(u.u||u0)+"）"))}));
+      var sc={};cols.forEach(function(i){sc[i]=all||scale(col(i))});
+      R.forEach(function(r){add(g,el("span",{},r[0]+(isN(r[0])&&u0?u0:"")));cols.forEach(function(i){var v=r[i],s=sc[i];
+        add(g,el("span",{},el("span",{class:"val num"},fmt(v)),isN(v)&&el("span",{class:"t"},el("span",{class:"b",css:"left:"+Math.min(s.p(v),s.z)+"%;width:max(1px,"+Math.abs(s.p(v)-s.z)+"%)"}))))})});return g};
+    if(nums.length<=2)box.append(hz(nums)); else nums.forEach(function(i){box.append(hz([i]))});
+    key.append(el("span",{},shared?"棒の長さは全体で同じ目盛り":"棒の長さは項目ごとの目盛り"));
+  }
+  if(key.childNodes.length)box.append(key); return box;
+}
+function tableEl(t){
+  var C=t.columns,kj=C.indexOf("区分"),dec=C.map(function(_,i){return Math.max.apply(0,t.rows.map(function(r){return isN(r[i])?(String(r[i]).split(".")[1]||"").length:0}))});
+  var txt=C.map(function(_,i){return !t.rows.some(function(r){return isN(r[i])})});
+  return el("div",{class:"tw"},el("table",{},el("thead",{},el("tr",{},C.map(function(c,i){var u=unit(c);return el("th",{scope:"col",class:txt[i]?"s":null},label(u.n),u.u&&el("span",{class:"u"},u.u))}))),
+    el("tbody",{},t.rows.map(function(r){return el("tr",{class:kj>=0&&/予想/.test(r[kj])?"fc":null},r.map(function(v,i){
+      if(i===0&&isYear(C[0]))return el("td",{},String(v)); var d=isN(v)?(String(v).split(".")[1]||"").length:0;
+      return el("td",{class:txt[i]?"s":null},fmt(v),i>0&&isN(v)&&dec[i]>d&&el("span",{class:"pad","aria-hidden":"true"},(d?"":".")+"0".repeat(dec[i]-d)))}))}))));
+}
+function tableFull(c,t){return [chart(t),tableEl(t),t.note&&el("p",{class:"note"},t.note),sources(c,t.source_ids)]}
+
+/* ───────── 部品：重ねる面（閉じると元の位置） ───────── */
+var stack=[],skip=0,hist=true;
+function open(build){ // build(shell) で中身を作る。面の下にある画面は動かさない
+  closePop(); var from=document.activeElement;
+  var s={from:from},title=el("span"),sc=el("div",{class:"scroll",tabindex:"-1"}),bar=el("div",{class:"bar"});
+  s.root=el("div",{class:"sheet in",role:"dialog","aria-modal":"true"},el("div",{class:"panel"},el("div",{class:"top"},title),sc,bar));
+  s.root.addEventListener("click",function(e){if(e.target===s.root)back()});
+  s.render=function(b){closePop();sc.replaceChildren();bar.replaceChildren(el("button",{type:"button",class:"close",on:back},stack.length>1||(stack.length===1&&stack[0]!==s)?"戻る":"閉じる"));var r=b(sc,bar,s);title.textContent=r||"";s.root.setAttribute("aria-label",r||"");sc.scrollTop=0;};
+  under(true); document.body.append(s.root); s.render(build); stack.push(s); sc.focus({preventScroll:true}); if(s.after)s.after();
+  try{history.pushState({z:stack.length,r:spots.length},"")}catch(e){hist=false}
+}
+function under(on){var u=stack.length?stack[stack.length-1].root:null;if(u)u.inert=on;else{$("#app").inert=on;$("#nav").inert=on;document.documentElement.style.overflow=on?"hidden":""}}
+function pop(){var s=stack.pop();if(!s)return;closePop();s.root.remove();under(false);if(s.from&&s.from.isConnected)s.from.focus({preventScroll:true})}
+function back(){if(hist)history.back();else pop()}
+var then_=null;
+function closeAll(then){var n=stack.length;while(stack.length)pop();if(n&&hist){skip++;then_=then;history.go(-n)}else if(then)then()}
+addEventListener("popstate",function(e){if(skip){skip--;var t=then_;then_=null;if(t)t();return}var st=e.state||{},z=st.z||0;if(stack.length>z){while(stack.length>z)pop();return}if(!z&&spots.length>(st.r||0))comeBack()});
+addEventListener("keydown",function(e){if(e.key==="Escape"){if(popEl)closePop();else if(stack.length)back()}});
+function step(bar,label_,name,cls,fn){bar.append(name?el("button",{type:"button",class:cls,on:fn},el("small",{},label_),name):el("span"))}
+
+/* ───────── 面：表・グラフ ───────── */
+function openTable(c,key){
+  var keys=Object.keys(c.tables||{});
+  var show=function(k){return function(sc,bar,s){
+    var t=c.tables[k],i=keys.indexOf(k);
+    sc.append(el("h2",{},t.title),el("div",{class:"kinds"},kindsOf(t).map(kindTag))); add(sc,tableFull(c,t));
+    var where=[];((c.article||{}).chapters||[]).forEach(function(ch,ci){var h=null;ch.blocks.forEach(function(b,bi){if(b.type==="heading")h={ci:ci,bi:bi,text:b.text};if(b.type==="table"&&b.ref===k&&h)where.push(h)})});
+    if(where.length)sc.append(el("div",{class:"jump"},el("h3",{},"この表を使った読み物"),el("ul",{class:"list"},where.map(function(h){return el("li",{},el("button",{type:"button",on:function(){openArticle(c,h.ci,h.bi)}},h.text))}))));
+    step(bar,"前の表",keys[i-1]&&c.tables[keys[i-1]].title,"",function(){s.render(show(keys[i-1]))});
+    step(bar,"次の表",keys[i+1]&&c.tables[keys[i+1]].title,"r",function(){s.render(show(keys[i+1]))});
+    return c.code+" "+c.name+"　表・グラフ";
+  }}; if(c.tables&&c.tables[key])open(show(key));
+}
+
+/* ───────── 面：読み物 ───────── */
+function openArticle(c,ci,bi){
+  var A=c.article,show=function(n,at){return function(sc,bar,s){
+    var ch=A.chapters[n],art=el("article",{class:"art"},el("p",{class:"ct"},ch.title)),used={},target=null;
+    var cov=(c.images||{})[A.cover_ref]; if(n===0&&cov&&cov.image_url)art.append(figure(cov));
+    ch.blocks.forEach(function(b,i){
+      if(b.type==="heading"){var h=el("h3",{},b.text);if(i===at&&i>0)target=h;art.append(h)}
+      else if(b.type==="table"){var t=(c.tables||{})[b.ref];if(t)art.append(el("div",{class:"emb"},el("b",{},t.title),kindsOf(t).map(function(k){return [kindTag(k)," "]}),tableFull(c,t)))}
+      else if(b.type==="image"){var im=(c.images||{})[b.ref];if(im)art.append(figure(im))}
+      else if(b.type==="note")art.append(el("p",{class:"note",css:"margin:-14px 0 24px;line-height:1.7"},rich(b.text,used)));
+      else art.append(el("div",{class:"para"+(b.kind==="筆者の見方"?" op":b.kind==="試算"?" es":"")},b.kind&&el("div",{},kindTag(b.kind)),el("p",{},rich(b.text||"",used)),sources(c,b.source_ids)));
+    });
+    sc.append(art);
+    var go=function(){if(target)sc.scrollTop=target.offsetTop-14}; s.after=go;
+    step(bar,"前の章",n>0&&A.chapters[n-1].title,"",function(){s.render(show(n-1,0))});
+    step(bar,"次の章",A.chapters[n+1]&&A.chapters[n+1].title,"r",function(){s.render(show(n+1,0))});
+    return c.code+" "+c.name+"　読み物　"+(n+1)+"／"+A.chapters.length;
+  }}; open(show(ci,bi));
+}
+function tile(c,k){ // 写真の枠。読めないときは、枠ごと商品ページへのリンクに変わる
+  var im=c.images[k],cap=function(){return el("span",{class:"cap"},im.name)},b;
+  b=el("button",{type:"button",on:function(){openPhoto(c,k)}},pic(im,{eager:true,fail:function(){
+    var p=safeUrl(im.page_url); if(p&&b.isConnected)b.replaceWith(el("a",{href:p,target:"_blank",rel:"noopener noreferrer"},pic({name:im.name,page_url:p},{hint:true}),cap()));
+  }}),cap()); return b;
+}
+function figure(im){var p=safeUrl(im.page_url);return el("figure",{class:"fig"},pic(im,{link:true,eager:true}),el("figcaption",{},im.name," ",p&&el("a",{href:p,target:"_blank",rel:"noopener noreferrer"},"画像の出典")))}
+
+/* ───────── 面：写真 ───────── */
+function openPhoto(c,k){
+  var ks=c.overview.product_refs.filter(function(x){return c.images[x]}),show=function(i){return function(sc,bar,s){
+    var im=c.images[ks[i]],p=safeUrl(im.page_url);
+    sc.append(el("figure",{class:"big"},pic(im,{link:true,eager:true}),el("h2",{},im.name),el("figcaption",{},p&&el("a",{href:p,target:"_blank",rel:"noopener noreferrer"},"画像の出典・商品ページ"))));
+    step(bar,"前の写真",ks[i-1]&&c.images[ks[i-1]].name,"",function(){s.render(show(i-1))}); step(bar,"次の写真",ks[i+1]&&c.images[ks[i+1]].name,"r",function(){s.render(show(i+1))});
+    return c.code+" "+c.name+"　商品";
+  }}; open(show(ks.indexOf(k)));
+}
+
+/* ───────── 部品：決まった位置に出す数字 ───────── */
+function facts(c){ // 全社共通。ここに並べた順で、概要にも比較表にも出る
+  var o=c.overview||{},t=(c.tables||{}).annual,a={},last=null,kj=-1;
+  if(t){kj=t.columns.indexOf("区分");t.rows.forEach(function(r){if(kj<0||r[kj]==="実績")last=r});}
+  var get=function(n){if(!t)return {};var j=t.columns.findIndex(function(x){return unit(x).n===n});return j<0?{}:{v:last&&last[j],u:unit(t.columns[j]).u,s:t.rows.map(function(r){return {v:r[j],f:kj>=0&&/予想/.test(r[kj])}})}};
+  var pd=t&&last?last[0]+"年"+t.columns[0]:"";
+  a.groups=[
+    {k:"実績",when:pd,more:["annual","複数年で見る"],cells:[["売上高",get("売上高")],["営業利益",get("営業利益")],["純利益",get("純利益")]]},
+    {k:"会社予想",when:period(o.forecast_period),more:["dividends","配当の推移"],cells:[["1株利益",{v:o.forecast_eps_jpy,u:"円"}],["1株配当",{v:o.forecast_dps_jpy,u:"円"}],["配当利回り",{v:o.forecast_yield_pct,u:"%"}]]},
+    {k:"実績",when:jdate(o.price_date||c.as_of)+" 終値",more:["prices","株価の推移"],cells:[["株価",{v:o.close_jpy,u:"円"}]]}
+  ]; return a.groups;
+}
+function figs(c){
+  return el("section",{class:"figs","data-a":"figs","aria-label":"主な数字"},el("div",{class:"wrap"},facts(c).map(function(g){
+    return el("div",{class:"grp"},el("div",{class:"gh"},kindTag(g.k),el("span",{},g.when),(c.tables||{})[g.more[0]]&&el("button",{type:"button",class:"more",on:function(){openTable(c,g.more[0])}},g.more[1])),
+      el("dl",{class:"cells"},g.cells.map(function(x){var d=x[1],mx=d.s?Math.max.apply(0,d.s.map(function(q){return q.v||0})):0;
+        return el("div",{class:"cell"},el("dt",{},label(x[0])),el("dd",{},fmt(d.v),d.v!=null&&el("small",{},d.u)),
+          mx>0&&el("dd",{class:"spark","aria-hidden":"true"},d.s.map(function(q){return el("i",{class:q.f?"b f":"",css:"position:static;height:"+Math.max(0,(q.v||0)/mx*100)+"%"})})))})));
+  })));
+}
+
+/* ───────── 画面：会社の見開き ───────── */
+var cur=null;
+function render(c){
+  cur=c; closePop(); var o=c.overview||{},I=c.images||{},T=c.tables||{},A=c.article||{},app=$("#app");
+  document.documentElement.style.setProperty("--sector",sector(c)); document.title=c.code+" "+c.name+"｜企業図鑑";
+  app.replaceChildren(); add(app,[
+    el("header",{class:"name","data-a":"name"},el("div",{class:"wrap"},el("div",{},el("div",{class:"code"},c.code),el("h1",{},c.name),el("div",{class:"ind"},c.industry)),logo(c))),
+    el("section",{class:"photos wrap","data-a":"photos","aria-label":"代表商品",css:"padding-left:0;padding-right:0"},(o.product_refs||[]).filter(function(k){return I[k]}).map(function(k){return tile(c,k)})),
+    figs(c),
+    o.hook&&el("section",{class:"hook","data-a":"hook"},el("div",{class:"wrap"},el("button",{type:"button",on:function(){openTable(c,o.hook_table)}},el("span",{class:"q"},o.hook),T[o.hook_table]&&el("span",{class:"go"},T[o.hook_table].title+"を見る")))),
+    el("div",{class:"wrap"},
+      (o.themes||[]).length?el("div",{class:"themes","data-a":"themes"},el("span",{},"同じ特徴の会社を探す"),o.themes.map(function(t){return el("button",{type:"button",class:"tag",on:function(){openIndex({theme:t,mode:"num"})}},t,el("small",{},LIST.filter(function(x){return ((x.overview||{}).themes||[]).indexOf(t)>=0}).length+"社"))})):null,
+      (A.chapters||[]).length?el("section",{class:"sec","data-a":"read"},el("h2",{},A.title||"読み物"),
+        A.author_view&&el("div",{class:"view"},kindTag("筆者の見方"),el("p",{},rich(A.author_view,{}))),
+        el("div",{class:"chaps"},A.chapters.map(function(ch,ci){return el("div",{class:"chap"},el("h3",{},ch.title),el("ul",{class:"list"},ch.blocks.map(function(b,bi){return b.type==="heading"?el("li",{},el("button",{type:"button",on:function(){openArticle(c,ci,bi)}},b.text)):null})))})),
+        (A.budget_example||[]).length?el("div",{class:"view",css:"margin-top:18px;border-left:5px dashed var(--est)"},kindTag("試算"),A.budget_example.map(function(x){return el("p",{},x)})):null):null,
+      Object.keys(T).length?el("section",{class:"sec","data-a":"tables"},el("h2",{},"表・グラフ"),el("ul",{class:"list"},Object.keys(T).map(function(k){return el("li",{},el("button",{type:"button",on:function(){openTable(c,k)}},T[k].title,el("span",{class:"ks"},kindsOf(T[k]).map(kindTag))))}))):null,
+      el("footer",{class:"foot"},el("p",{},"基準日 "+jdate(c.as_of)),DB.origin&&el("p",{},DB.origin),sources(c,o.source_ids,"概要の数字の出典"),sources(c,Object.keys(c.sources||{}),"この会社の出典すべて"))
+    )
+  ]);
+  var i=LIST.indexOf(c),p=LIST[i-1],n=LIST[i+1],nv=$("#nav");
+  nv.replaceChildren(el("div",{},
+    el("button",{type:"button",disabled:!p,on:function(){turn(p)}},"前の会社",el("small",{},p?p.code+" "+p.name:"なし")),
+    el("button",{type:"button",class:"idx",on:function(){openIndex()}},"一覧",el("small",{class:"num"},(i+1)+"／"+LIST.length)),
+    el("button",{type:"button",disabled:!n,on:function(){turn(n)}},"次の会社",el("small",{},n?n.code+" "+n.name:"なし"))));
+  try{localStorage.setItem("zukan-last",c.code)}catch(e){}
+}
+function turn(c){ // 見ていた段（写真・数字・表など）を同じ高さに保ったままめくる
+  var y=scrollY,best=null; if(y>0)document.querySelectorAll("[data-a]").forEach(function(e){var t=e.getBoundingClientRect().top;if(t<innerHeight*.5)best={a:e.dataset.a,t:t}});
+  render(c); var e=best&&$('[data-a="'+best.a+'"]'); scrollTo(0,e?scrollY+e.getBoundingClientRect().top-best.t:0);
+}
+function visit(c){closeAll();render(c);scrollTo(0,0)}
+
+/* ───────── 面：一覧（写真で見る／数字で比べる） ───────── */
+var last={mode:"photo"};
+function openIndex(opt){
+  var st=Object.assign({mode:last.mode,ind:null,theme:null,sort:null,desc:true},opt);
+  var show=function(sc,bar,s){
+    var again=function(){var x=$(".chips",sc)?[].map.call(sc.querySelectorAll(".chips"),function(e){return e.scrollLeft}):[];s.render(show);[].forEach.call(sc.querySelectorAll(".chips"),function(e,i){e.scrollLeft=x[i]||0})};
+    var has=function(c,t){return ((c.overview||{}).themes||[]).indexOf(t)>=0};
+    var inds={},ths={};LIST.forEach(function(c){inds[indKey(c)]=(inds[indKey(c)]||0)+1;((c.overview||{}).themes||[]).forEach(function(t){ths[t]=(ths[t]||0)+1})});
+    var chips=function(o,key,lab){var ks=Object.keys(o).sort(function(a,b){return (st[key]===b)-(st[key]===a)||o[b]-o[a]});return ks.length?el("div",{class:"chips",role:"group","aria-label":lab},ks.map(function(k){return el("button",{type:"button",class:"tag","aria-pressed":String(st[key]===k),on:function(){st[key]=st[key]===k?null:k;again()}},k,el("small",{},o[k]+"社"))})):null};
+    var L=LIST.filter(function(c){return (!st.ind||indKey(c)===st.ind)&&(!st.theme||has(c,st.theme))});
+    add(sc,[el("div",{class:"modes"},[["photo","写真で見る"],["num","数字で比べる"]].map(function(m){return el("button",{type:"button","aria-pressed":String(st.mode===m[0]),on:function(){st.mode=last.mode=m[0];again()}},m[1])})),
+      chips(inds,"ind","業種でしぼる"),chips(ths,"theme","特徴でしぼる")]);
+    if(!L.length)sc.append(el("p",{class:"note"},"両方に当てはまる会社はまだありません。選んだ札をもう一度押すと外れます。"));
+    else if(st.mode==="photo")sc.append(el("div",{class:"gal"},L.map(function(c){var o=c.overview||{};return el("button",{type:"button",css:"--sector:"+sector(c),"data-c":c.code,on:function(){visit(c)}},el("span",{class:"c num"},c.code),el("span",{class:"n"},c.name),pic((c.images||{})[(o.product_refs||[])[0]]),c===cur&&el("span",{class:"now"},"いま見ている会社"))})));
+    else{
+      var cols=[];facts(L[0]).forEach(function(g,gi){g.cells.forEach(function(x,xi){cols.push({n:x[0],gi:gi,xi:xi,k:g.k})})});
+      var val=function(c,q){return facts(c)[q.gi].cells[q.xi][1]};
+      if(st.sort!=null)L=L.slice().sort(function(a,b){var x=val(a,cols[st.sort]).v,y=val(b,cols[st.sort]).v;if(!isN(x))return isN(y)?1:0;if(!isN(y))return -1;return st.desc?y-x:x-y});
+      sc.append(el("p",{class:"note",css:"margin:4px 0 0"},st.sort==null?"証券コード順。項目名を押すと並べ替えます。":cols[st.sort].n+"が"+(st.desc?"大きい":"小さい")+"順。会社を押すとコード順に戻ります。"),
+      el("div",{class:"tw cmp",css:"margin-top:6px"},el("table",{},el("thead",{},el("tr",{},el("th",{scope:"col"},el("button",{type:"button",css:"text-align:left",on:function(){st.sort=null;again()}},"会社")),cols.map(function(q,i){var g=WMAP[q.n];return el("th",{scope:"col","aria-sort":st.sort===i?(st.desc?"descending":"ascending"):null},el("button",{type:"button",on:function(){st.desc=st.sort===i?!st.desc:true;st.sort=i;again()}},q.n+(st.sort===i?(st.desc?"▼":"▲"):""),el("span",{class:"en"},g&&g.en||""),el("span",{class:"en"},q.k)))}))),
+        el("tbody",{},L.map(function(c){return el("tr",{},el("td",{css:"--sector:"+sector(c)},el("button",{type:"button",on:function(){visit(c)}},c.code,el("br"),c.name)),cols.map(function(q){var d=val(c,q);return el("td",{},fmt(d.v),d.v!=null&&d.u?el("small",{}," "+d.u):null)}))}))))
+      ,el("p",{class:"note"},"会社によって決算期が違うことがあります。期間は各社のページで確認できます。"));
+    }
+    var bad=check(); if(bad.length)sc.append(el("div",{class:"chk"},el("b",{},"データの点検で見つかった問題 "+bad.length+"件"),el("ul",{},bad.slice(0,50).map(function(x){return el("li",{},x)}))));
+    s.after=function(){var e=sc.querySelector('[data-c="'+(cur&&cur.code)+'"]');if(e&&e.offsetTop>sc.clientHeight-160)sc.scrollTop=e.offsetTop-90};
+    return st.theme?"特徴「"+st.theme+"」の会社　"+L.length+"社":"企業図鑑　一覧　"+L.length+"社";
+  }; open(show);
+}
+
+/* ───────── 開始 ───────── */
+var first=null;try{var lc=localStorage.getItem("zukan-last");first=LIST.find(function(c){return String(c.code)===lc})}catch(e){}
+try{history.replaceState({z:0},"")}catch(e){hist=false}
+render(first||LIST[0]);
+})();
+</script>
+</body>
+</html>

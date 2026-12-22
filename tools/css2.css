@@ -1,0 +1,257 @@
+:root{
+  --ink:#12263f; --sub:#4a5a70; --line:#cdd4de; --page:#fff; --tint:#eef2f7; --plate:#fff; --link:#0a50ad;
+  --sector:#ffc72e; --bar:#3c5474; --opinion:#a3265c; --est:#4a5a70;
+  --font:"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;
+  --gut:18px; --navh:46px; --tabh:44px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.9 var(--font);line-break:strict;overflow-wrap:anywhere}
+h1,h2,h3,h4{word-break:auto-phrase}
+h1,h2,h3,h4,p,figure,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:rgba(18,38,63,.12)}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+[tabindex="-1"]:focus{outline:0}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:760px;margin:0 auto;padding-left:var(--gut);padding-right:var(--gut)}
+.wide{max-width:1040px;margin:0 auto}
+
+/* 表札 */
+.co{padding-bottom:20px}
+.name{background:var(--sector)}
+.name>div{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;padding:calc(12px + env(safe-area-inset-top)) var(--gut) 12px}
+.code{font-size:54px;font-weight:800;line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.name h1{font-size:23px;line-height:1.3;font-weight:800;margin-top:5px}
+.name .ind{font-size:13px;line-height:1.5}
+.logo{width:132px;height:84px;background:#fff;position:relative;display:grid;place-items:center;overflow:hidden}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8px;background:#fff}
+.logo a{font-size:12px;line-height:1.35;padding:4px 8px;text-align:center}
+
+/* 部品：しおり帯（上に固定。読み進めた分だけ色が伸びる） */
+.tabs{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid var(--line)}
+.tabs>div{display:flex;max-width:1040px;margin:0 auto}
+.tabs button{flex:1 1 0;min-width:0;height:var(--tabh);text-align:center;font-size:14px;line-height:1;font-weight:600;color:var(--sub);position:relative;white-space:nowrap}
+.tabs button:before,.tabs button:after{content:"";position:absolute;left:1px;right:1px;bottom:0;height:5px;background:var(--tint)}
+.tabs button:after{background:var(--ink);transform:scaleX(var(--p,0));transform-origin:0 50%}
+.tabs button[aria-current=true]{color:var(--ink);font-weight:800;background:var(--sector)}
+.tabs button:disabled{opacity:.4;cursor:default}
+
+/* この会社の顔 */
+.hero{background:var(--plate)}
+.mos{display:grid;gap:2px;background:var(--tint);border-bottom:2px solid var(--tint)}
+.mos>*,.more>*{color:inherit;text-decoration:none;min-width:0;background:var(--plate);display:flex;flex-direction:column;padding:9px 9px 8px}
+.mos .cap,.more .cap{font-size:12px;line-height:1.4;font-weight:600;margin-top:5px}
+.mos .pic{height:190px}
+.mos.m2{grid-template-columns:1fr 1fr}
+.mos.m3{grid-template-columns:1.6fr 1fr;grid-template-rows:auto auto}
+.mos.m3>:first-child{grid-row:1/3}
+.mos.m3>:first-child .pic{height:auto;flex:1;min-height:196px}
+.mos.m3>:not(:first-child) .pic{height:76px}
+.more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--tint);border:solid var(--tint);border-width:2px 0}
+.more .pic{height:96px}
+.say{padding:16px var(--gut) 8px}
+.say h2{font-size:25px;line-height:1.42;font-weight:800;text-wrap:pretty;margin-bottom:10px}
+.say li{border-top:1px solid var(--line)}
+.say li>*{display:grid;grid-template-columns:7.1rem 1fr;gap:0 12px;align-items:center;width:100%;min-height:52px;padding:7px 0;font-size:14px;line-height:1.5}
+.say li>.wi{grid-template-columns:44px 6.2rem 1fr}
+.say li b{font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-.03em;justify-self:start;background:linear-gradient(transparent 58%,var(--sector) 58%)}
+.say li .pic{height:44px}
+.say li .pic .miss,.rel .miss,.mini .miss{display:none}
+
+/* 写真 */
+.pic{position:relative;display:block;width:100%;height:138px}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
+.pic.cover img{object-fit:cover}
+.pic.ok img{opacity:1}
+.miss{position:absolute;inset:0;display:grid;place-content:center;gap:4px;text-align:center;font-size:13px;line-height:1.5;color:var(--sub);background:var(--tint);padding:8px}
+.mos>a .miss span,.more>a .miss span{color:var(--link);text-decoration:underline}
+.pic.ok .miss{visibility:hidden}
+
+/* 数字の段（四季報の欄のように、どの会社も同じ並び） */
+.grp{padding:14px 0 16px;border-top:1px solid var(--line)}
+.grp:first-child{border-top:0}
+.gh{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.5;margin-bottom:10px}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}
+.cell{border-top:5px solid var(--bar);padding-top:7px}
+.cell dt{font-size:14px;line-height:1.35;font-weight:700}
+.cell dd{font-size:23px;font-weight:800;line-height:1.25;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cell dd small{font-size:12px;letter-spacing:0;margin-left:2px;font-weight:400}
+.cell .rank{font-size:12px;font-weight:600;letter-spacing:0;color:var(--sub)}
+.spark{display:flex;align-items:flex-end;gap:2px;height:32px;margin-top:6px}
+.spark i{flex:1;background:var(--bar);min-height:1px}
+.en{display:block;font-size:11px;line-height:1.3;font-weight:400;color:var(--sub);letter-spacing:.01em}
+.term{text-decoration:underline dotted 1.5px;text-underline-offset:4px;text-decoration-color:var(--sub);display:inline;font-weight:inherit}
+.cell .term,th .term{padding:4px 0;margin:-4px 0}
+.lnk{color:var(--link);font-size:14px;line-height:1.5;font-weight:600;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+
+/* 区別の札 */
+.k{display:inline-block;font-size:12px;line-height:1;font-weight:700;padding:4px 6px;border:1.5px solid var(--ink);white-space:nowrap;background:var(--ink);color:#fff;vertical-align:2px}
+.k[data-k="会社予想"]{background:#fff;color:var(--ink)}
+.k[data-k="試算"]{background:#fff;color:var(--est);border:1.5px dashed var(--est)}
+.k[data-k="筆者の見方"]{background:#fff;color:var(--opinion);border-color:var(--opinion)}
+
+/* 概要 */
+.hook{background:var(--ink);color:#fff}
+.hook .wrap{padding-top:22px;padding-bottom:24px}
+.hook p{font-size:20px;line-height:1.65;font-weight:700}
+.hook button{margin-top:14px;background:var(--sector);color:var(--ink);font-weight:700;font-size:15px;line-height:1.4;padding:10px 14px;min-height:44px}
+.facts{margin-top:26px}
+.facts h3,.traits h3{font-size:18px;line-height:1.5;font-weight:800;margin-bottom:6px}
+.facts dl{font-size:14px;line-height:1.65;border-top:2px solid var(--ink)}
+.facts dl div{display:grid;grid-template-columns:7.2em 1fr;gap:0 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.facts dt{font-weight:700}
+.traits{display:grid;gap:22px;margin-top:30px}
+.traits li{position:relative;padding:10px 0 10px 30px;border-bottom:1px solid var(--line);font-size:16px;line-height:1.7}
+.traits li:before{content:"＋";position:absolute;left:0;top:13px;width:21px;height:21px;display:grid;place-items:center;background:#0f8068;color:#fff;font-size:14px;font-weight:800;line-height:1}
+.traits .weak li:before{content:"−";background:#c24a22}
+.traits .row{display:flex;flex-wrap:wrap;gap:0 16px;align-items:flex-start}
+.traits .src{margin:0}
+.traits .src summary{padding:8px 0}
+.traits .lnk{min-height:38px}
+.themes{padding:28px 0 10px}
+.themes>h3{font-size:18px;line-height:1.5;margin-bottom:8px}
+.themes>ul{display:flex;flex-wrap:wrap;gap:12px 8px}
+.themes li:not(.solo){width:100%}
+.themes .solo{font-size:15px;line-height:1.4;font-weight:700;padding:5px 11px;background:var(--tint)}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.mini button{border-top:5px solid var(--sector);font-size:13px;line-height:1.4;font-weight:600;padding-top:6px}
+.mini .pic{height:66px;margin-bottom:4px}
+.tag{border:1.5px solid var(--ink);background:#fff;font-weight:700;font-size:15px;line-height:1.3;padding:10px 13px;min-height:44px}
+.tag small{font-weight:400;font-size:12px;margin-left:5px}
+.tag[aria-pressed=true]{background:var(--ink);color:#fff}
+
+/* 段の見出し */
+.sec{margin-top:14px}
+.band{background:var(--tint);background:color-mix(in srgb,var(--sector) 26%,#fff);border-top:7px solid var(--sector);margin-bottom:30px}
+.band .wrap{padding-top:16px;padding-bottom:18px}
+.band h2{font-size:32px;line-height:1.2;font-weight:800;letter-spacing:.02em}
+.band h2 small{font-size:14px;font-weight:400;letter-spacing:0;margin-left:10px}
+.band p{font-size:17px;line-height:1.55;font-weight:600;margin-top:5px}
+
+/* 読み物 */
+.title{font-size:27px;line-height:1.5;font-weight:800;margin-bottom:18px;text-wrap:pretty}
+.chunk{padding-bottom:36px}
+.chunk h3{font-size:23px;line-height:1.5;font-weight:800;margin:0 0 16px;text-wrap:pretty}
+.chunk .ct{font-size:14px;line-height:1.5;color:var(--sub);font-weight:700}
+.para{margin:0 0 22px}
+.para strong{font-weight:800;background:linear-gradient(transparent 62%,var(--sector) 62%);background:linear-gradient(transparent 62%,color-mix(in srgb,var(--sector) 62%,transparent) 62%)}
+.para.lead p{font-size:21px;line-height:1.75;font-weight:700}
+.para.op{background:#fbeff4;border-left:5px solid var(--opinion);padding:13px 15px 15px}
+.para.es{border-left:4px dashed #9aa7b8;padding-left:13px}
+.para .k{margin-bottom:5px}
+.note{font-size:13px;line-height:1.7;color:var(--sub);margin-top:10px}
+.src{font-size:13px;line-height:1.6;margin-top:2px}
+.src summary{cursor:pointer;color:var(--sub);display:inline-block;padding:5px 0;min-height:32px;list-style:none;text-decoration:underline;text-underline-offset:3px}
+.src summary::-webkit-details-marker{display:none}
+.src li{padding:5px 0 5px 12px;border-left:2px solid var(--line)}
+
+/* 図・表の面（文章は白、データは淡い面。色で見分ける） */
+.data{background:var(--tint);margin:10px calc(var(--gut)*-1) 32px;padding:20px var(--gut) 18px}
+.data>h4{font-size:19px;line-height:1.5;font-weight:800;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
+.fig{margin:4px 0 30px}
+.fig button{display:block;width:100%}
+.fig .pic{height:min(58vw,400px)}
+.fig figcaption,.big figcaption{font-size:14px;line-height:1.65;margin-top:8px;color:var(--sub)}
+.fig figcaption b,.big figcaption b{color:var(--ink)}
+.fig.none{border-left:4px solid var(--line);padding-left:12px}
+.fig.none figcaption{margin:0}
+.gals{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:14px 10px;margin:4px 0 30px;align-items:start}
+.gals button,.gals a{display:block;color:inherit;text-decoration:none}
+.gals .pic{height:112px}
+.gals .cap{display:block;font-size:12px;line-height:1.5;margin-top:5px}
+.gals+.note{margin:-22px 0 30px}
+.big .pic{height:min(62vh,560px)}
+.big h2{font-size:22px;line-height:1.45;margin-top:14px}
+
+/* 仕組みの図 */
+.dg{margin-top:14px;font-size:14px;line-height:1.5}
+.dg b{font-weight:800}
+.split{display:grid;grid-template-columns:repeat(var(--n),1fr);justify-items:center;text-align:center}
+.split .root{grid-column:1/-1;background:#fff;border:2px solid var(--ink);padding:8px 16px;font-weight:700;font-size:16px}
+.split .fork{grid-column:1/-1;width:calc(100% - 100%/var(--n));height:34px;position:relative}
+.split .fork:before{content:"";position:absolute;left:50%;top:0;height:14px;border-left:2px solid var(--ink)}
+.split .fork:after{content:"";position:absolute;left:0;right:0;top:14px;bottom:0;border:2px solid var(--ink);border-bottom:0}
+.split .out{display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.split .sq{display:grid;place-content:center;border:2px solid var(--ink);line-height:1.2;font-size:24px;font-weight:800}
+.split .sq small{display:block;font-size:12px;font-weight:600}
+.split .lb{padding-top:8px;width:92%;font-size:15px}
+.split .lb span{display:block;font-size:13px;line-height:1.5;color:var(--sub)}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
+.steps.plain{grid-template-columns:1fr;gap:26px}
+.steps li{position:relative;background:#fff;padding:10px 12px 12px}
+.steps.plain li:not(:last-child):after{content:"";position:absolute;left:22px;bottom:-19px;border:9px solid transparent;border-top:11px solid var(--ink);border-bottom:0}
+.steps .no{font-size:20px;font-weight:800;line-height:1.3;margin-right:7px}
+.steps .pic{height:104px;margin-bottom:6px}
+.steps .pic .miss{display:none}
+.steps span.tx{display:block;font-size:13px;line-height:1.6;color:var(--sub)}
+.shr{display:grid;gap:12px}
+.shr .t{display:block;height:26px;background:#fff;position:relative;margin-top:2px;border:1px solid var(--line)}
+.shr .t i{position:absolute;left:0;top:0;bottom:0}
+.shr .n{font-size:22px;font-weight:800;line-height:1.2;margin-left:8px}
+.dots{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:16px}
+.dots .g{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;max-width:210px}
+.dots .g i{aspect-ratio:1;background:#fff;border:1px solid #c0cad7}
+.dots .g i.on{background:var(--c);border-color:var(--c)}
+.dots .n{font-size:22px;font-weight:800;line-height:1.3;display:block;margin-bottom:6px}
+.stk{display:flex;height:46px;margin-bottom:10px;border:2px solid var(--ink)}
+.stk i{border-right:2px solid var(--ink)}.stk i:last-child{border:0}
+.stl{display:grid;gap:5px}
+.stl i{display:inline-block;width:15px;height:15px;margin-right:8px;vertical-align:-2px;border:1px solid var(--ink)}
+.brg{display:grid;grid-template-columns:7.6em 1fr 3.4em;gap:5px 8px;align-items:center}
+.brg .t{position:relative;height:24px;background:linear-gradient(var(--ink),var(--ink)) var(--z) 0/1px 100% no-repeat}
+.brg .t i{position:absolute;top:0;bottom:0}
+.brg .v{text-align:right;font-weight:800;font-size:16px}
+.brg .tot{border-top:2px solid var(--ink);padding-top:6px}
+.brg .t.tot{height:32px}
+
+.foot{font-size:13px;line-height:1.7;color:var(--sub);padding-top:10px;padding-bottom:44px}
+.end{background:var(--tint);text-align:center;font-size:14px;color:var(--sub);padding:34px 16px 110px}
+
+/* つながりの札 */
+.rel{border:2px solid var(--ink);margin:10px 0 32px;padding:0 14px 8px}
+.rh{margin:0 -14px;padding:9px 14px 10px;background:var(--ink);color:#fff}
+.rh span{font-size:13px;line-height:1.4;display:block}
+.rh h4{font-size:18px;line-height:1.45;font-weight:800}
+.rel>p{font-size:15px;line-height:1.7;padding:10px 0}
+.rel li{border-top:1px solid var(--line)}
+.rel li>*{display:grid;grid-template-columns:62px 1fr auto;gap:0 11px;align-items:center;width:100%;min-height:72px;padding:8px 0 8px 9px;border-left:6px solid var(--sector)}
+.rel li>*>.pic{height:56px}
+.rel li.me{background:var(--tint)}
+.rn{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:16px;line-height:1.4}
+.rn small{font-size:12px;color:var(--sub)}
+.rn .pic{width:44px;height:18px}
+.rel button .rn b{color:var(--link);text-decoration:underline;text-underline-offset:3px}
+.rx{display:block;font-size:13px;line-height:1.55}
+.rv{font-size:22px;line-height:1.2;font-weight:800;white-space:nowrap;padding-right:6px}
+.rv small{font-size:12px;font-weight:400}
+
+/* 下の帯（固定はこの1本と、上のしおり帯だけ） */
+.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.nav>div{max-width:1040px;margin:0 auto;display:flex;height:var(--navh)}
+.nav button{flex:none;padding:0 11px;font-size:13px;line-height:1.35;font-weight:700;border-left:1px solid var(--line)}
+.nav small{display:block;font-size:11px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav .loc{flex:1;min-width:0;border:0}
+.nav .loc span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav .loc small{color:var(--sub);font-size:12px}
+.nav .ret{background:var(--sector);max-width:88px}
+.nav .idx{background:var(--ink);color:#fff}
+.nav .pn{text-align:center;padding:0 9px}
+.nav button:disabled{color:var(--sub);cursor:default;font-weight:400}
+.ts{display:block;width:100%;font-size:18px;font-weight:800;min-height:46px;border-top:2px solid var(--ink);margin-top:10px}
+.th{display:block;width:100%;font-size:15px;line-height:1.5;padding:9px 10px;min-height:44px}
+.ts[aria-current],.th[aria-current]{background:var(--sector)}
+.pill{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(var(--navh) + 14px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;font-size:14px;line-height:1.5;font-weight:700;padding:10px 18px;border:2px solid #fff;max-width:92vw;min-height:44px;width:max-content}
+
+/* 重ねる面（写真の拡大・会社一覧だけに使う） */
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(18,38,63,.55);display:flex;justify-content:center}
+.panel{background:#fff;width:100%;max-width:760px;display:flex;flex-direction:column;height:100%}
+.top{background:var(--sector);padding:calc(9px + env(safe-area-inset-top)) var(--gut) 9px;font-size:14px;line-height:1.4;font-weight:700;flex:none}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px var(--gut) 40px;position:relative}
+.bar{flex:none;display:grid;grid-template-columns:auto 1fr 1fr;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bar button{min-height:56px;padding:6px 12px;font-size:13px;line-height:1.35;font-weight:600;min-width:0}
+.bar .close{background:var(--ink);color:#fff;padding:0 22px;font-size:15px;font-weight:700}
+.bar .r{text-align:right}
+.bar small{display:block;color:var(--sub);font-size:12px}

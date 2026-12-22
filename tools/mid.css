@@ -1,0 +1,10 @@
+tr.me td{background:color-mix(in srgb,var(--sector) 34%,transparent)}
+.hz+.hz{margin-top:22px}
+.hz small{white-space:nowrap}
+.data .tw{margin-top:18px}
+.data td,.data th{border-color:#c3ccd8}
+.data th{border-bottom-color:var(--ink)}
+.data tr.fc td{background:repeating-linear-gradient(135deg,#dfe6ee 0 2px,transparent 2px 7px)}
+td button.go{color:var(--link);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.find{display:flex;gap:8px;margin-bottom:12px}
+.find input{flex:1;min-width:0;border:1.5px solid var(--ink);padding:0 12px;height:44px;font-size:16px;border-radius:0;background:#fff}
