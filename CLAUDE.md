@@ -5,6 +5,7 @@
 - 1社は1本の縦スクロール。本文・図表・写真を折りたたまない。機能を増やしすぎない。
 - データ形式（catalog-data のJSON）は過去版と互換を保つ。追加項目は任意にする。書き方の説明は tools/guide.txt（データ用HTMLの冒頭にも入る）。
 - 画面の元：tools/ の部品から tools/make_tpl.py → template2.html、tools/build_app.py → index.html。
+- 公開は gh-pages 枝から（Pagesの設定画面を使わずに自動でONにしたため）。更新は main に書いたあと `git push origin main:gh-pages` も行う。
 - 更新したら sw.js の CACHE の版番号を上げる。
 - 新しい部品を作る前に、共通部品集（https://claude.ai/artifact/AqwpJNye7sHGvfqyLxZcNY）の目次だけ見る。合わなければ新しく作る。
 - 会話を移行するとき、ほかでも使えそうな部品ができていたら、集の目次と分類の節に1行ずつ足す（出どころ：企画名 版◯）。
